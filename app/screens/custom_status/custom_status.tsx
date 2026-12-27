@@ -148,7 +148,7 @@ function reducer(state: NewStatusType, action: {
 const dismissModalAndKeyboard = async (isTablet: boolean) => {
     if (Keyboard.isVisible()) {
         Keyboard.dismiss();
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise((resolve) => setTimeout(resolve, 100));
     }
 
     if (isTablet) {

@@ -13,3 +13,17 @@
 -keep class io.jsonwebtoken.** { *; }
 -keepnames class io.jsonwebtoken.* { *; }
 -keepnames interface io.jsonwebtoken.* { *; }
+
+# Keep Mattermost native/JSI/RN bridge classes
+-keep class com.mattermost.** { *; }
+-keep class com.nozbe.watermelondb.** { *; }
+-keep class com.margelo.nitro.** { *; }
+-keep class com.swmansion.reanimated.** { *; }
+-keep class com.swmansion.worklets.** { *; }
+
+# Avoid R8 failures on optional/reflection-based annotations
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**

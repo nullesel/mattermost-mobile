@@ -207,7 +207,9 @@ const CreateOrEditChannel = ({
 
         dispatch({type: RequestActions.COMPLETE});
         navigation.getParent()?.goBack();
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => resolve());
+        });
         switchToChannelById(serverUrl, createdChannel.channel!.id, createdChannel.channel!.team_id);
     }, [isValidDisplayName, allRequiredAttributesSet, canSubmitAttributes, serverUrl, displayName, purpose, header, type, attributeFields, validAttributeValues, formatMessage, navigation]);
 

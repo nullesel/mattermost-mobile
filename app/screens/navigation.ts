@@ -158,7 +158,7 @@ export async function dismissBottomSheet() {
     // GENERIC_BOTTOM_SHEET so callers using the generic variant aren't silently ignored.
     await NavigationStore.waitUntilScreensIsRemoved(hasRegularSheet ? Screens.BOTTOM_SHEET : Screens.GENERIC_BOTTOM_SHEET);
     BottomSheetStore.reset();
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await nextFrame();
 }
 
 const nextFrame = () => new Promise<void>((resolve) => {
