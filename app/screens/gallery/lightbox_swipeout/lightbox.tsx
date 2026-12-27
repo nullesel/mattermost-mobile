@@ -6,7 +6,7 @@ import React, {useMemo, useState} from 'react';
 import {type ImageStyle, type StyleProp, StyleSheet, View, type ViewStyle} from 'react-native';
 import Animated, {
     interpolate,
-    useAnimatedStyle, withTiming,
+    useAnimatedStyle, useSharedValue, withTiming,
     type AnimatedStyle,
 } from 'react-native-reanimated';
 import {scheduleOnRN, scheduleOnUI} from 'react-native-worklets';
@@ -63,16 +63,22 @@ export default function Lightbox({
     } = useLightboxSharedValues();
     const [renderChildren, setRenderChildren] = useState<boolean>(false);
     const childLayoutTimeoutRef = React.useRef<NodeJS.Timeout | undefined>(undefined);
+    const isMounted = useSharedValue(true);
 
     const animateOnMount = () => {
         'worklet';
         requestAnimationFrame(() => {
-            opacity.value = 0;
+            if (isMounted.value) {
+                opacity.value = 0;
+            }
         });
 
         animationProgress.value = withTiming(1, pagerTimingConfig, () => {
             'worklet';
 
+            if (!isMounted.value) {
+                return;
+            }
             childrenOpacity.value = 1;
             scheduleOnRN(setRenderChildren, true);
             scheduleOnRN(onChildrenLayout);
@@ -83,6 +89,7 @@ export default function Lightbox({
         scheduleOnUI(animateOnMount);
 
         return () => {
+            isMounted.value = false;
             if (childLayoutTimeoutRef.current) {
                 clearTimeout(childLayoutTimeoutRef.current);
                 childLayoutTimeoutRef.current = undefined;

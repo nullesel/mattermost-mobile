@@ -1204,19 +1204,25 @@ export async function switchToChannelById(serverUrl: string, channelId: string, 
     DeviceEventEmitter.emit(Events.CHANNEL_SWITCH, true);
 
     fetchPostsForChannel(serverUrl, channelId, false, false, groupLabel);
-    fetchChannelBookmarks(serverUrl, channelId, false, groupLabel);
-    fetchChannelAttributeValues(serverUrl, channelId);
     await switchToChannel(serverUrl, channelId, teamId, skipLastUnread);
-    openChannelIfNeeded(serverUrl, channelId, groupLabel);
-    markChannelAsRead(serverUrl, channelId, false, groupLabel);
-    fetchChannelStats(serverUrl, channelId, false, groupLabel);
-    fetchGroupsForChannelIfConstrained(serverUrl, channelId, false, groupLabel);
-
     DeviceEventEmitter.emit(Events.CHANNEL_SWITCH, false);
 
-    if (await AppsManager.isAppsEnabled(serverUrl)) {
-        AppsManager.fetchBindings(serverUrl, channelId, false, groupLabel);
-    }
+    // Defer non-critical metadata requests until after the channel transition settles
+    // to avoid competing with the initial DB queries and post list mount.
+    setTimeout(() => {
+        openChannelIfNeeded(serverUrl, channelId, groupLabel);
+        markChannelAsRead(serverUrl, channelId, false, groupLabel);
+        fetchChannelBookmarks(serverUrl, channelId, false, groupLabel);
+        fetchChannelAttributeValues(serverUrl, channelId);
+        fetchChannelStats(serverUrl, channelId, false, groupLabel);
+        fetchGroupsForChannelIfConstrained(serverUrl, channelId, false, groupLabel);
+
+        AppsManager.isAppsEnabled(serverUrl).then((enabled) => {
+            if (enabled) {
+                AppsManager.fetchBindings(serverUrl, channelId, false, groupLabel);
+            }
+        });
+    }, 250);
 
     return {};
 }

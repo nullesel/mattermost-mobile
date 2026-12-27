@@ -6,6 +6,7 @@ import {DeviceEventEmitter, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {Events, Screens} from '@constants';
+import {useGallery} from '@context/gallery';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
 import {useWindowDimensions} from '@hooks/device';
 import useDidMount from '@hooks/did_mount';
@@ -42,8 +43,15 @@ const GalleryScreen = ({galleryIdentifier, hideActions, initialIndex, items}: Ga
         return () => EphemeralStore.setCurrentFileViewerPostId(previousPostId);
     });
 
+    const gallery = useGallery(galleryIdentifier);
     const {headerAndFooterHidden, hideHeaderAndFooter, headerStyles, footerStyles} = useGalleryControls(bottomInset);
     const galleryRef = useRef<GalleryRef>(null);
+
+    useEffect(() => {
+        return () => {
+            gallery.resetSharedValues();
+        };
+    }, [gallery]);
 
     const containerStyle = dim;
 
@@ -80,7 +88,7 @@ const GalleryScreen = ({galleryIdentifier, hideActions, initialIndex, items}: Ga
         };
     }, [onClose]);
 
-    useAndroidHardwareBackHandler(Screens.GALLERY, close);
+    useAndroidHardwareBackHandler(Screens.GALLERY, onClose);
 
     return (
         <View style={containerStyle}>

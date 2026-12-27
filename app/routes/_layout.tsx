@@ -26,6 +26,7 @@ import SnackBarContainer from '@screens/snack_bar';
 import WatermarkContainer from '@screens/watermark';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore, useCurrentScreen} from '@store/navigation_store';
+import {logError, logWarning} from '@utils/log';
 
 import type {NativeStackNavigationOptions} from '@react-navigation/native-stack';
 import type {AvailableScreens} from '@typings/screens/navigation';
@@ -76,20 +77,31 @@ export default function RootLayout() {
     });
 
     useDidMount(() => {
+        let finished = false;
+        const splashTimeout = setTimeout(() => {
+            if (!finished) {
+                logWarning('RootLayout: initialize() timed out after 10000ms, hiding splash screen anyway');
+                setAppReady(true);
+            }
+        }, 10000);
+
         async function initializeApp() {
             try {
                 await initialize();
                 RNUtils.lockPortrait();
-
-                setAppReady(true);
             } catch (error) {
-                setAppReady(true); // Still show UI with error state
+                logError('RootLayout: initialize() failed', error);
+            } finally {
+                finished = true;
+                clearTimeout(splashTimeout);
+                setAppReady(true);
             }
         }
 
         initializeApp();
 
         return () => {
+            clearTimeout(splashTimeout);
             cleanup();
         };
     });

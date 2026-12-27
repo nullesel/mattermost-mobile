@@ -19,6 +19,7 @@ import WebsocketManager from '@managers/websocket_manager';
 import {getAllServers, queryAllActiveServers} from '@queries/app/servers';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
+import {logInfo, logWarning} from '@utils/log';
 
 // Controls whether the main initialization (database, etc...) is done, either on app launch
 // or on the Share Extension, for example.
@@ -39,33 +40,47 @@ Promise.allSettled = Promise.allSettled || (<T>(promises: Array<Promise<T>>) => 
     ),
 ));
 
+async function timedStep<T>(name: string, fn: () => Promise<T>): Promise<T> {
+    const start = Date.now();
+    try {
+        return await fn();
+    } finally {
+        const elapsed = Date.now() - start;
+        if (elapsed >= 500) {
+            logWarning(`[init] ${name} took ${elapsed}ms`);
+        } else {
+            logInfo(`[init] ${name} took ${elapsed}ms`);
+        }
+    }
+}
+
 export async function initialize() {
     if (!baseAppInitialized) {
         baseAppInitialized = true;
         try {
-            await DatabaseManager.initAppDatabase();
+            await timedStep('DatabaseManager.initAppDatabase', () => DatabaseManager.initAppDatabase());
 
             // Keystore entries with no matching active DB row are skipped (accepted vs listing every service).
-            const activeUrls = (await queryAllActiveServers()?.fetch() ?? []).map((s) => s.url);
+            const activeUrls = (await timedStep('queryAllActiveServers', async () => (await queryAllActiveServers()?.fetch() ?? []).map((s) => s.url)));
 
             // Ownership must consider inactive/soft-logged-out servers too — a sole active host is
             // not enough to attribute the legacy shared secret safely.
-            const allServerUrls = (await getAllServers()).map((s) => s.url);
+            const allServerUrls = (await timedStep('getAllServers', async () => (await getAllServers()).map((s) => s.url)));
 
             // Must precede getAllServerCredentials, which caches the secrets for the whole session.
-            await migrateLegacyPreauthSecret(allServerUrls);
+            await timedStep('migrateLegacyPreauthSecret', () => migrateLegacyPreauthSecret(allServerUrls));
 
-            serverCredentials = await getAllServerCredentials(activeUrls);
+            serverCredentials = await timedStep('getAllServerCredentials', () => getAllServerCredentials(activeUrls));
 
-            await DatabaseManager.initServerDatabases(serverCredentials.map((c) => c.serverUrl));
-            await NetworkManager.init(serverCredentials);
+            await timedStep('DatabaseManager.initServerDatabases', () => DatabaseManager.initServerDatabases(serverCredentials.map((c) => c.serverUrl)));
+            await timedStep('NetworkManager.init', () => NetworkManager.init(serverCredentials));
 
             flushOrphanedAuditQueues(serverCredentials);
 
             // EphemeralModeManager init runs before WS init so any pending wipes
             // complete before WebSocket clients start populating server databases.
-            await EphemeralModeManager.init(serverCredentials);
-            await WebsocketManager.init(serverCredentials);
+            await timedStep('EphemeralModeManager.init', () => EphemeralModeManager.init(serverCredentials));
+            await timedStep('WebsocketManager.init', () => WebsocketManager.init(serverCredentials));
         } catch (error) {
             baseAppInitialized = false;
             throw error;
@@ -76,9 +91,9 @@ export async function initialize() {
     EphemeralStore.setCurrentThreadId('');
     EphemeralStore.setProcessingNotification('');
 
-    await SecurityManager.init();
+    await timedStep('SecurityManager.init', () => SecurityManager.init());
 
-    await SessionAttributesManager.syncStaticValues();
+    await timedStep('SessionAttributesManager.syncStaticValues', () => SessionAttributesManager.syncStaticValues());
 
     GlobalEventHandler.init();
     ManagedApp.init();
