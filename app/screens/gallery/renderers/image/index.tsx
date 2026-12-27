@@ -5,6 +5,8 @@ import React, {useMemo} from 'react';
 import {useWindowDimensions} from 'react-native';
 import {useSharedValue} from 'react-native-reanimated';
 
+import {buildFileUrl} from '@actions/remote/file';
+import {useServerUrl} from '@context/server';
 import {isGif as isGifImage} from '@utils/file';
 import {galleryItemToFileInfo} from '@utils/gallery';
 import * as vec from '@utils/gallery/vectors';
@@ -27,6 +29,7 @@ function ImageRenderer({
     lightboxPanGesture,
 }: GalleryPagerItem) {
     const windowDimensions = useWindowDimensions();
+    const serverUrl = useServerUrl();
     const targetDimensions = useMemo(() => ({height, width}), [height, width]);
     const interactionsEnabled = useSharedValue(false);
     const scale = useSharedValue(1);
@@ -73,7 +76,32 @@ function ImageRenderer({
         targetHeight,
     ]);
 
-    const autoplay = useMemo(() => isGifImage(galleryItemToFileInfo(item)), [item]);
+    const fileInfo = useMemo(() => galleryItemToFileInfo(item), [item]);
+    const autoplay = useMemo(() => {
+        const ext = item.extension?.toLowerCase();
+        const mime = item.mime_type?.toLowerCase();
+        return (
+            isGifImage(fileInfo) ||
+            ext === 'gif' ||
+            ext === 'webp' ||
+            mime === 'image/webp' ||
+            /\.(gif|webp)(\?|$)/i.test(item.uri || '')
+        );
+    }, [fileInfo, item.extension, item.mime_type, item.uri]);
+
+    const source = useMemo(() => {
+        if (
+            autoplay &&
+            item.id &&
+            !item.id.startsWith('uid') &&
+            item.uri?.includes('/api/v4/files/') &&
+            !item.uri.startsWith('file://')
+        ) {
+            return buildFileUrl(serverUrl, item.id, 0);
+        }
+
+        return item.uri;
+    }, [autoplay, item.id, item.uri, serverUrl]);
 
     return (
         <TransfrormerProvider sharedValues={sharedValues}>
@@ -85,7 +113,7 @@ function ImageRenderer({
                 height={targetHeight}
                 isSvg={item.extension === 'svg'}
                 onPageStateChange={onPageStateChange}
-                source={item.uri}
+                source={source}
                 width={targetWidth}
                 pagerPanGesture={pagerPanGesture}
                 pagerTapGesture={pagerTapGesture}
