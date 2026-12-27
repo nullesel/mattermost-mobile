@@ -161,19 +161,30 @@ export async function dismissBottomSheet() {
     await new Promise((resolve) => setTimeout(resolve, 250));
 }
 
+const nextFrame = () => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+});
+
 // Dismiss all screens (modals, bottom sheets, stack pushes) and return to channel_list.
 // router.dismissTo traverses all navigator boundaries in expo-router 55, so a single call
 // handles any stack shape: bottom sheet on top of modals on top of authenticated stack pushes.
 export async function navigateToRoot() {
-    if (router) {
-        router.dismissTo(getExpoRouterPath(Screens.CHANNEL_LIST)!);
-
-        if (router.canDismiss()) {
-            router.dismissAll();
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 250));
+    if (!router) {
+        return;
     }
+
+    const alreadyAtRoot = NavigationStore.getVisibleScreen() === Screens.CHANNEL_LIST && !router.canDismiss();
+    if (alreadyAtRoot) {
+        return;
+    }
+
+    router.dismissTo(getExpoRouterPath(Screens.CHANNEL_LIST)!);
+
+    if (router.canDismiss()) {
+        router.dismissAll();
+    }
+
+    await nextFrame();
 }
 
 export async function dismissAllRoutesAndPopToScreen(screenId: AvailableScreens, passProps = {}) {
@@ -186,6 +197,14 @@ export async function dismissAllRoutesAndPopToScreen(screenId: AvailableScreens,
             return;
         }
 
+        const hasParams = Object.keys(passProps).length > 0;
+        if (NavigationStore.getVisibleScreen() === screenId) {
+            if (hasParams) {
+                router.setParams(propsToParams(passProps));
+            }
+            return;
+        }
+
         if (NavigationStore.isScreenInStack(screenId)) {
             // dismissTo only resolves divergence at the outermost navigator level
             // it finds. With our nesting (root Stack -> (authenticated) Stack), one
@@ -193,11 +212,16 @@ export async function dismissAllRoutesAndPopToScreen(screenId: AvailableScreens,
             // then operates on the inner stack and pops down to the target.
             router.dismissTo(route);
             router.dismissTo(route);
-            router.setParams(propsToParams(passProps));
-            await new Promise((resolve) => setTimeout(resolve, 250));
+            if (hasParams) {
+                router.setParams(propsToParams(passProps));
+            }
+            await nextFrame();
         } else {
-            // Screen not in stack - reset to root then push target
-            await navigateToRoot();
+            // Screen not in stack - reset to root only when not already at CHANNEL_LIST
+            const alreadyAtRoot = NavigationStore.getVisibleScreen() === Screens.CHANNEL_LIST && !router.canDismiss();
+            if (!alreadyAtRoot) {
+                await navigateToRoot();
+            }
             navigateToScreen(screenId, passProps);
         }
     } catch (e) {

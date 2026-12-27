@@ -96,7 +96,9 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
                     }
                     DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, Screens.CHANNEL);
                 } else {
-                    await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
+                    if (!NavigationStore.isScreenInStack(Screens.CHANNEL_LIST) && !NavigationStore.isScreenInStack(Screens.CHANNEL)) {
+                        await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
+                    }
                     await dismissAllRoutesAndPopToScreen(Screens.CHANNEL);
                 }
 
