@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
-import {BackHandler} from 'react-native';
 import {useAnimatedReaction, type SharedValue} from 'react-native-reanimated';
 import {scheduleOnRN, scheduleOnUI} from 'react-native-worklets';
 
@@ -76,15 +75,6 @@ const Gallery = forwardRef<GalleryRef, GalleryProps>(({
         // sharedValues do not trigger re-renders
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [item, targetDimensions.width]);
-
-    useEffect(() => {
-        const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-            lightboxRef.current?.closeLightbox();
-            return true;
-        });
-
-        return () => listener.remove();
-    }, []);
 
     useImperativeHandle(ref, () => ({
         close,

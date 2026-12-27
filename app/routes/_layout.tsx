@@ -113,15 +113,23 @@ export default function RootLayout() {
     }, [appReady]);
 
     useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const handleKeyboardHide = () => {
+            if (timer) {
+                clearTimeout(timer);
+            }
+
             // Add small delay to ensure keyboard animation completes before resetting color
             // Android keyboard can override the color change if called too early
-            setTimeout(setAndroidNavigationBarColor, 100);
+            timer = setTimeout(setAndroidNavigationBarColor, 100);
         };
 
         const keyboardListener = Keyboard.addListener('keyboardDidHide', handleKeyboardHide);
 
         return () => {
+            if (timer) {
+                clearTimeout(timer);
+            }
             keyboardListener.remove();
         };
     }, [setAndroidNavigationBarColor]);
