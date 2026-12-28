@@ -12,6 +12,7 @@ import {useTheme} from '@context/theme';
 import useDidUpdate from '@hooks/did_update';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
+import ProfileImageCropModal from './profile_image_crop_modal';
 import ProfileImagePicker from './profile_image_picker';
 
 import type UserModel from '@typings/database/models/servers/user';
@@ -49,6 +50,7 @@ const EditProfilePicture = ({user, onUpdateProfilePicture}: ChangeProfilePicture
     const [pictureUrl, setPictureUrl] = useState<string|undefined>(() => {
         return buildProfileImageUrlFromUser(serverUrl, user);
     });
+    const [pendingCropFile, setPendingCropFile] = useState<FileInfo | undefined>(undefined);
 
     const styles = getStyleSheet(theme);
 
@@ -60,11 +62,17 @@ const EditProfilePicture = ({user, onUpdateProfilePicture}: ChangeProfilePicture
     }, [user]);
 
     const handleProfileImage = useCallback((images?: FileInfo[]) => {
+        const pickedFile = images?.[0];
+        if (pickedFile?.localPath && Platform.OS === 'android') {
+            setPendingCropFile(pickedFile);
+            return;
+        }
+
         let isRemoved = true;
         let localPath;
         let pUrl = ACCOUNT_OUTLINE_IMAGE;
 
-        const newImage = images?.[0]?.localPath;
+        const newImage = pickedFile?.localPath;
         if (newImage) {
             isRemoved = false;
             localPath = newImage;
@@ -73,6 +81,16 @@ const EditProfilePicture = ({user, onUpdateProfilePicture}: ChangeProfilePicture
 
         setPictureUrl(pUrl);
         onUpdateProfilePicture({isRemoved, localPath});
+    }, [onUpdateProfilePicture]);
+
+    const handleCropCancel = useCallback(() => {
+        setPendingCropFile(undefined);
+    }, []);
+
+    const handleCropConfirm = useCallback((croppedPath: string) => {
+        setPendingCropFile(undefined);
+        setPictureUrl(croppedPath);
+        onUpdateProfilePicture({isRemoved: false, localPath: croppedPath});
     }, [onUpdateProfilePicture]);
 
     const pictureSource = useMemo(() => {
@@ -113,6 +131,12 @@ const EditProfilePicture = ({user, onUpdateProfilePicture}: ChangeProfilePicture
                     user={user}
                 />
             </View>
+            <ProfileImageCropModal
+                visible={Boolean(pendingCropFile)}
+                file={pendingCropFile}
+                onCancel={handleCropCancel}
+                onConfirm={handleCropConfirm}
+            />
         </View>
     );
 };

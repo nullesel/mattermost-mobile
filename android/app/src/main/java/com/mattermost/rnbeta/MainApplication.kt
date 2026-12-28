@@ -14,6 +14,7 @@ import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.common.ReleaseLevel
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint
 import com.facebook.react.modules.network.OkHttpClientProvider
+import com.mattermost.helpers.ImageCropPackage
 import com.mattermost.networkclient.RCTOkHttpClientFactory
 import com.mattermost.networkclient.sessionattributes.SessionAttributes
 import com.mattermost.rnshare.ShareWorker
@@ -44,6 +45,7 @@ class MainApplication : Application(), ReactApplication, INotificationsApplicati
             context = applicationContext,
             packageList = PackageList(this).packages.apply {
                 add(WatermelonDBJSIPackage())
+                add(ImageCropPackage())
             },
             jsMainModulePath = "index"
         )
