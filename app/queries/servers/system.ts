@@ -602,7 +602,7 @@ export const observeAllowedThemesKeys = (database: Database) => {
             if (allowedThemes) {
                 const allowedThemeKeys = (allowedThemes ?? '').split(',').filter(String);
                 if (allowedThemeKeys.length) {
-                    acceptableThemes = defaultThemeKeys.filter((k) => allowedThemeKeys.includes(k));
+                    acceptableThemes = defaultThemeKeys.filter((k) => allowedThemeKeys.includes(k) || k === 'oled');
                 }
             }
 

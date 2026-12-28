@@ -3,7 +3,7 @@
 
 import {Platform} from 'react-native';
 
-export const BOTTOM_TAB_HEIGHT = 52;
+export const BOTTOM_TAB_HEIGHT = Platform.select({android: 46, default: 52});
 export const BOTTOM_TAB_ICON_SIZE = 31.2;
 export const BOTTOM_TAB_PROFILE_PHOTO_SIZE = 22;
 export const BOTTOM_TAB_STATUS_SIZE = 12;
@@ -16,8 +16,8 @@ export const TABLET_HEADER_HEIGHT = Platform.select({android: 10, default: 44});
 export const TABLET_SIDEBAR_WIDTH = 320;
 
 export const STATUS_BAR_HEIGHT = 20;
-export const DEFAULT_HEADER_HEIGHT = Platform.select({android: 56, default: 44});
-export const LARGE_HEADER_TITLE_HEIGHT = 60;
+export const DEFAULT_HEADER_HEIGHT = Platform.select({android: 46, default: 44});
+export const LARGE_HEADER_TITLE_HEIGHT = Platform.select({android: 48, default: 60});
 export const SUBTITLE_HEIGHT = 24;
 export const KEYBOARD_TRACKING_OFFSET = 72;
 

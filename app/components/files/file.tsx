@@ -1,15 +1,21 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {CameraRoll} from '@react-native-camera-roll/camera-roll';
+import {applicationName} from 'expo-application';
 import React, {useCallback, useRef} from 'react';
-import {View, TouchableWithoutFeedback} from 'react-native';
+import {useIntl} from 'react-intl';
+import {Alert, View, TouchableWithoutFeedback} from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import {downloadFile} from '@actions/remote/file';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
+import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {useGalleryItem} from '@hooks/gallery';
 import EphemeralStore from '@store/ephemeral_store';
-import {isAudio, isDocument, isImage, isVideo} from '@utils/file';
+import {fileExists, getLocalFilePathFromFile, hasWriteStoragePermission, isAudio, isDocument, isGif, isImage, isVideo, pathWithPrefix} from '@utils/file';
+import {logError} from '@utils/log';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import AudioFile from './audio_file';
@@ -90,8 +96,63 @@ const File = ({
     isPressDisabled = false,
 }: FileProps) => {
     const document = useRef<DocumentRef>(null);
+    const intl = useIntl();
+    const serverUrl = useServerUrl();
     const theme = useTheme();
     const style = getStyleSheet(theme);
+
+    const saveImageToGallery = useCallback(async () => {
+        try {
+            const hasPermission = await hasWriteStoragePermission(intl);
+            if (!hasPermission) {
+                Alert.alert('Keine Berechtigung', 'Bitte erlaube den Speicherzugriff, um Bilder zu speichern.');
+                return;
+            }
+
+            let path = file.localPath;
+            if (!path || !(await fileExists(path))) {
+                const targetPath = getLocalFilePathFromFile(serverUrl, file);
+                if (await fileExists(targetPath)) {
+                    path = targetPath;
+                } else if (file.id) {
+                    const response = await downloadFile(serverUrl, file.id, targetPath);
+                    if (response.data?.path) {
+                        path = response.data.path as string;
+                    }
+                }
+            }
+
+            if (!path) {
+                Alert.alert('Fehler', 'Datei konnte nicht heruntergeladen werden.');
+                return;
+            }
+
+            await CameraRoll.saveAsset(pathWithPrefix('file://', path), {
+                type: 'photo',
+                album: applicationName || '',
+            });
+
+            Alert.alert('Gespeichert', isGif(file) ? 'GIF wurde in der Galerie gespeichert.' : 'Bild wurde in der Galerie gespeichert.');
+        } catch (error) {
+            logError('Failed to save image via long press', error);
+            Alert.alert('Fehler', 'Speichern fehlgeschlagen.');
+        }
+    }, [file, intl, serverUrl]);
+
+    const handleImageLongPress = useCallback(() => {
+        if (isPressDisabled) {
+            return;
+        }
+        const label = isGif(file) ? 'GIF speichern' : 'Bild speichern';
+        Alert.alert(
+            file.name || label,
+            undefined,
+            [
+                {text: 'Abbrechen', style: 'cancel'},
+                {text: label, onPress: saveImageToGallery},
+            ],
+        );
+    }, [file, isPressDisabled, saveImageToGallery]);
 
     // Check if file is rejected by plugin - render as card instead of image/video
     const isRejected = file.id && EphemeralStore.isFileRejected(file.id);
@@ -185,6 +246,7 @@ const File = ({
         const renderImageFile = (
             <TouchableWithoutFeedback
                 onPress={onGestureEvent}
+                onLongPress={handleImageLongPress}
                 disabled={isPressDisabled}
             >
                 <Animated.View style={[styles, asCard ? style.imageVideo : null]}>
