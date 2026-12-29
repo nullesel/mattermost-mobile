@@ -6,7 +6,7 @@ import {StyleSheet, TouchableOpacity, View} from 'react-native';
 
 import CompassIcon from '@components/compass_icon';
 import {getServerCredentials} from '@init/credentials';
-import {useShareExtensionState} from '@share/state';
+import {getShareExtensionState, useShareExtensionState} from '@share/state';
 import {changeOpacity} from '@utils/theme';
 
 type Props = {
@@ -34,7 +34,7 @@ const PostButton = ({theme}: Props) => {
             return;
         }
 
-        let text = message || '';
+        let text = getShareExtensionState().message || '';
         if (linkPreviewUrl) {
             if (text) {
                 text = `${text}\n\n${linkPreviewUrl}`;
@@ -56,7 +56,7 @@ const PostButton = ({theme}: Props) => {
                 preauthSecret: credentials.preauthSecret,
             });
         }
-    }, [serverUrl, channelId, userId, message, linkPreviewUrl, closeExtension, files]);
+    }, [serverUrl, channelId, userId, linkPreviewUrl, closeExtension, files]);
 
     return (
         <TouchableOpacity

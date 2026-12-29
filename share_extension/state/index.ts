@@ -28,13 +28,18 @@ const defaultState: ShareExtensionState = {
 };
 
 const subject: BehaviorSubject<ShareExtensionState> = new BehaviorSubject(defaultState);
+let latestMessage: string | undefined = defaultState.message;
 
 export const getShareExtensionState = () => {
-    return subject.value;
+    return {
+        ...subject.value,
+        message: latestMessage,
+    };
 };
 
 export const setShareExtensionState = (state: Omit<ShareExtensionState, 'closeExtension' | 'globalError'>) => {
     const prevState = getShareExtensionState();
+    latestMessage = state.message;
     subject.next({...prevState, ...state});
 };
 
@@ -48,12 +53,16 @@ export const setShareExtensionGlobalError = (globalError: boolean) => {
 };
 
 export const setShareExtensionMessage = (message?: string) => {
-    const state = getShareExtensionState();
-    const newState = {
-        ...state,
-        message,
-    };
-    setShareExtensionState(newState);
+    const prevState = subject.value;
+    const hadMessage = Boolean(prevState.message);
+    const hasMessage = Boolean(message);
+    latestMessage = message;
+    if (hadMessage !== hasMessage) {
+        subject.next({
+            ...prevState,
+            message,
+        });
+    }
 };
 
 export const setShareExtensionServerUrl = (serverUrl: string) => {

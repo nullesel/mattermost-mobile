@@ -1,13 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {StyleSheet, View} from 'react-native';
 
 import FloatingTextInput from '@components/floating_input/floating_text_input_label';
-import {useDebounce} from '@hooks/utils';
-import {setShareExtensionMessage, useShareExtensionMessage} from '@share/state';
+import {getShareExtensionState, setShareExtensionMessage} from '@share/state';
 
 type Props = {
     theme: Theme;
@@ -22,7 +21,7 @@ const styles = StyleSheet.create({
 
 const Message = ({theme}: Props) => {
     const intl = useIntl();
-    const message = useShareExtensionMessage();
+    const [value, setValue] = useState(() => getShareExtensionState().message ?? '');
 
     const label = useMemo(() => {
         return intl.formatMessage({
@@ -31,9 +30,10 @@ const Message = ({theme}: Props) => {
         });
     }, [intl]);
 
-    const onChangeText = useDebounce(useCallback(((text: string) => {
+    const onChangeText = useCallback((text: string) => {
+        setValue(text);
         setShareExtensionMessage(text);
-    }), []), 250);
+    }, []);
 
     return (
         <View style={styles.container}>
@@ -42,7 +42,7 @@ const Message = ({theme}: Props) => {
                 multiline={true}
                 onChangeText={onChangeText}
                 theme={theme}
-                defaultValue={message || ''}
+                value={value}
                 multilineInputHeight={154}
             />
         </View>
